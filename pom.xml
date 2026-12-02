@@ -59,7 +59,7 @@
         <!-- Minimum required versions. -->
         <javase.version>17</javase.version>
         <jakartaee.version>10</jakartaee.version>
-        <omnipersistence.version>2.0-SNAPSHOT</omnipersistence.version>
+        <omnipersistence.version>2.0</omnipersistence.version>
 
         <!-- Essential Maven defaults. -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -365,8 +365,7 @@
                     <links>
                         <link>https://docs.oracle.com/en/java/javase/${javase.version}/docs/api/</link>
                         <link>https://jakarta.ee/specifications/platform/${jakartaee.version}/apidocs/</link>
-                        <!-- Reactivate once OmniPersistence 2.0 is released. Use the versioned URL: javadoc fails on warnings, and /latest/ is a redirect. -->
-                        <!-- <link>https://javadoc.io/doc/org.omnifaces/omnipersistence/${omnipersistence.version}/</link> -->
+                        <link>https://javadoc.io/doc/org.omnifaces/omnipersistence/${omnipersistence.version}/</link>
                     </links>
                     <additionalJOption>-J-Dhttp.agent=maven-javadoc-plugin-${pom‌​.name}</additionalJOption>
                 </configuration>
