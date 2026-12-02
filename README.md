@@ -10,6 +10,8 @@ Utility library for OmniFaces + PrimeFaces combined.
 
 This project basically combines best of [OmniFaces](https://omnifaces.org/) and [PrimeFaces](https://primefaces.org/) with help of [OmniPersistence](https://github.com/omnifaces/omnipersistence), a utility library for Jakarta Persistence (JPA). This project should make it a breeze to create semi-dynamic lazy-loaded, searchable, sortable and filterable `<p:dataTable>` based on a Jakarta Persistence model and a generic entity repository.
 
+It supports PrimeFaces 15, 16 and 17. PrimeFaces 17 is tested on 17.0.0-M1.
+
 
 ### Installation
 
