@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -56,6 +57,7 @@ import org.omnifaces.utils.collection.PartialResultList;
 import org.primefaces.component.api.UIColumn;
 import org.primefaces.component.datascroller.DataScroller;
 import org.primefaces.component.datatable.DataTable;
+import org.primefaces.model.FilterMeta;
 import org.primefaces.model.SortMeta;
 
 /**
@@ -140,6 +142,129 @@ class LazyPagedDataModelTest {
 
     private static Map<String, Object> orderingValuesOfRow(int rowIndex) {
         return singletonMap(ID, (long) (TOTAL_ROWS - rowIndex));
+    }
+
+    // Filters --------------------------------------------------------------------------------------------------------
+
+    /**
+     * The filter value of a field without a filter is <code>null</code> on every call, because PrimeFaces reads it back from the <code>filterValue</code>
+     * binding of the column.
+     */
+    @Test
+    void getFilter_fieldWithoutFilter_hasNullFilterValueOnEveryCall() {
+        assertNull(model.getFilter(ID).getFilterValue());
+        assertNull(model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A filter value set via the <code>filterValue</code> binding of the column is read back from that binding.
+     */
+    @Test
+    void getFilter_filterValueSet_isReadBack() {
+        model.getFilter(ID).setFilterValue("42");
+
+        assertEquals("42", model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A filter value set via the <code>filterValue</code> binding of one column survives the first read of the binding of another column.
+     */
+    @Test
+    void getFilter_filterValueSet_survivesRegisteringAnotherField() {
+        model.getFilter(ID).setFilterValue("42");
+        model.getFilter("even");
+
+        assertEquals("42", model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A field registered via {@link LazyPagedDataModel#getFilter(String)} without a filter appears in the filters with a <code>null</code> filter value.
+     */
+    @Test
+    void getFilters_fieldRegisteredWithoutFilter_hasNullFilterValue() {
+        model.getFilter(ID);
+
+        assertNull(model.getFilters().get(ID).getFilterValue());
+    }
+
+    /**
+     * An empty filter value of the table is filled with the processed value of the same field, so that the filter input shows it.
+     */
+    @Test
+    void fillEmptyFilterMetaValues_emptyFilterValue_isFilledWithProcessedValue() {
+        var email = filterMeta("email", null);
+        model.filters.put("email", "5");
+
+        model.fillEmptyFilterMetaValues(tableWithFilters(email));
+
+        assertEquals("5", email.getFilterValue());
+    }
+
+    /**
+     * A filter value the user entered is never overwritten by the processed value.
+     */
+    @Test
+    void fillEmptyFilterMetaValues_filterValueEntered_isKept() {
+        var email = filterMeta("email", "5");
+        model.filters.put("email", "7");
+
+        model.fillEmptyFilterMetaValues(tableWithFilters(email));
+
+        assertEquals("5", email.getFilterValue());
+    }
+
+    /**
+     * A filter value of the table stays empty when there is no processed value of the same field.
+     */
+    @Test
+    void fillEmptyFilterMetaValues_noProcessedValue_staysEmpty() {
+        var email = filterMeta("email", null);
+
+        model.fillEmptyFilterMetaValues(tableWithFilters(email));
+
+        assertNull(email.getFilterValue());
+    }
+
+    /**
+     * A multi-value filter is filled as the processed {@link Set}.
+     */
+    @Test
+    void fillEmptyFilterMetaValues_multiValue_isFilledAsSet() {
+        var email = filterMeta("email", null);
+        model.filters.put("email", Set.of("a", "b"));
+
+        model.fillEmptyFilterMetaValues(tableWithFilters(email));
+
+        assertEquals(Set.of("a", "b"), email.getFilterValue());
+    }
+
+    /**
+     * The global filter of the table is not filled, as it is no column filter.
+     */
+    @Test
+    void fillEmptyFilterMetaValues_globalFilter_staysEmpty() {
+        var globalFilter = filterMeta(FilterMeta.GLOBAL_FILTER_KEY, null);
+        model.filters.put("email", "5");
+
+        model.fillEmptyFilterMetaValues(tableWithFilters(globalFilter));
+
+        assertNull(globalFilter.getFilterValue());
+    }
+
+    private static FilterMeta filterMeta(String field, Object value) {
+        return FilterMeta.builder().field(field).filterValue(value).build();
+    }
+
+    private static DataTable tableWithFilters(FilterMeta... filterMetas) {
+        var table = mock(DataTable.class);
+        var filterBy = new LinkedHashMap<String, FilterMeta>();
+
+        for (var filterMeta : filterMetas) {
+            filterBy.put("form:table:" + filterMeta.getField(), filterMeta);
+        }
+
+        when(table.getFilterByAsMap()).thenReturn(filterBy);
+        return table;
     }
 
     // Row data -------------------------------------------------------------------------------------------------------

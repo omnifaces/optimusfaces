@@ -1063,9 +1063,10 @@ public interface PagedDataModel<E> extends Serializable {
     List<SortMeta> getOrdering();
 
     /**
-     * Returns the active column filters as a map of field name to {@link FilterMeta}.
+     * Returns the column filters as a map of field name to {@link FilterMeta}. A field registered via {@link #getFilter(String)} without a filter has a
+     * <code>null</code> filter value.
      *
-     * @return The current active filters; empty map when none are active.
+     * @return The current column filters; empty map when there are none.
      */
     Map<String, FilterMeta> getFilters();
 
