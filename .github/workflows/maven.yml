@@ -31,7 +31,7 @@ jobs:
         include:
         - server: wildfly-hibernate
           pf: 15
-          primefaces: 15.0.20
+          primefaces: 15.0.21
         - server: wildfly-hibernate
           pf: 17
           primefaces: 17.0.0-M1
