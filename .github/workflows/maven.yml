@@ -34,7 +34,7 @@ jobs:
           primefaces: 15.0.20
         - server: wildfly-hibernate
           pf: 17
-          primefaces: 17.0.0-SNAPSHOT
+          primefaces: 17.0.0-M1
 
     steps:
     - uses: actions/checkout@v7.0.1

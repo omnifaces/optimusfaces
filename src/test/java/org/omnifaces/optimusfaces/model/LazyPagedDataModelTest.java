@@ -142,6 +142,49 @@ class LazyPagedDataModelTest {
         return singletonMap(ID, (long) (TOTAL_ROWS - rowIndex));
     }
 
+    // Filters --------------------------------------------------------------------------------------------------------
+
+    /**
+     * The filter value of a field without a filter is <code>null</code> on every call, because PrimeFaces reads it back from the <code>filterValue</code>
+     * binding of the column.
+     */
+    @Test
+    void getFilter_fieldWithoutFilter_hasNullFilterValueOnEveryCall() {
+        assertNull(model.getFilter(ID).getFilterValue());
+        assertNull(model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A filter value set via the <code>filterValue</code> binding of the column is read back from that binding.
+     */
+    @Test
+    void getFilter_filterValueSet_isReadBack() {
+        model.getFilter(ID).setFilterValue("42");
+
+        assertEquals("42", model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A filter value set via the <code>filterValue</code> binding of one column survives the first read of the binding of another column.
+     */
+    @Test
+    void getFilter_filterValueSet_survivesRegisteringAnotherField() {
+        model.getFilter(ID).setFilterValue("42");
+        model.getFilter("even");
+
+        assertEquals("42", model.getFilter(ID).getFilterValue());
+    }
+
+    /**
+     * A field registered via {@link LazyPagedDataModel#getFilter(String)} without a filter appears in the filters with a <code>null</code> filter value.
+     */
+    @Test
+    void getFilters_fieldRegisteredWithoutFilter_hasNullFilterValue() {
+        model.getFilter(ID);
+
+        assertNull(model.getFilters().get(ID).getFilterValue());
+    }
+
     // Row data -------------------------------------------------------------------------------------------------------
 
     @Test

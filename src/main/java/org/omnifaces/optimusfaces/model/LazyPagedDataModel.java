@@ -21,7 +21,6 @@ import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonMap;
 import static java.util.Collections.unmodifiableSet;
 import static java.util.Optional.ofNullable;
-import static java.util.function.Function.identity;
 import static java.util.logging.Level.WARNING;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
@@ -52,7 +51,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.faces.component.UIComponent;
@@ -156,7 +154,10 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
 
     /** Cached {@link SortMeta} list derived from {@link #ordering}; recomputed whenever {@link #ordering} changes. */
     private List<SortMeta> orderingCache = emptyList();
-    /** Cached view of {@link #filters} as {@link FilterMeta} map; cleared whenever {@link #filters} changes. */
+    /**
+     * Cached view of {@link #filters} as {@link FilterMeta} map. PrimeFaces writes filter values into these instances, and they reach {@link #filters} only via
+     * the next {@link #load}. Cleared whenever {@link #filters} is replaced.
+     */
     private Map<String, FilterMeta> filtersCache;
 
     // op:dataTable properties ----------------------------------------------------------------------------------------
@@ -927,9 +928,10 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
     }
 
     /**
-     * Returns the active column filters as a map of field name to {@link FilterMeta}.
+     * Returns the column filters as a map of field name to {@link FilterMeta}. A field registered via {@link #getFilter(String)} without a filter has a
+     * <code>null</code> filter value.
      *
-     * @return The current active filters; empty map when no filters are active.
+     * @return The current column filters; empty map when there are none.
      */
     @Override
     public Map<String, FilterMeta> getFilters() {
@@ -938,16 +940,16 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
         }
 
         if (filtersCache == null) {
-            filtersCache = filters.entrySet().stream()
-                .map(entry -> FilterMeta.builder().field(entry.getKey()).filterValue(entry.getValue()).build())
-                .collect(Collectors.toMap(FilterMeta::getField, identity()));
+            filtersCache = new LinkedHashMap<>();
+            filters.forEach((field, value) -> filtersCache.put(field, newFilterMeta(field, value)));
         }
 
         return filtersCache;
     }
 
     /**
-     * Returns the {@link FilterMeta} for the given field, creating and registering an empty one when absent.
+     * Returns the {@link FilterMeta} for the given field, creating and registering an empty one when absent. Until the filters are processed again, the same
+     * instance is returned, so that a filter value set on it is read back.
      *
      * @param field The column field name.
      * @return The {@link FilterMeta} for the field; never <code>null</code>.
@@ -957,12 +959,16 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
         var filterMeta = getFilters().get(field);
 
         if (filterMeta == null) {
-            filterMeta = FilterMeta.builder().field(field).build();
-            this.filters.put(field, filterMeta);
-            this.filtersCache = null;
+            filterMeta = newFilterMeta(field, null);
+            filters.put(field, null);
+            filtersCache.put(field, filterMeta);
         }
 
         return filterMeta;
+    }
+
+    private static FilterMeta newFilterMeta(String field, Object value) {
+        return FilterMeta.builder().field(field).filterValue(value).build();
     }
 
     /**
