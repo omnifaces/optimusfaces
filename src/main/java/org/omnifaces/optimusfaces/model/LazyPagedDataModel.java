@@ -138,7 +138,7 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
     protected String queryParameterPrefix;
     /** The currently active ordering. */
     protected LinkedHashMap<String, Boolean> ordering;
-    /** The currently active column filters. */
+    /** The column filters, keyed by field. A field registered via {@link #getFilter(String)} without a filter has a <code>null</code> value. */
     protected LinkedHashMap<String, Object> filters;
     /** The currently active global search term. */
     protected String globalFilter;
@@ -282,6 +282,7 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
         orderingCache = toSortedColumns(ordering, table);
         filters = processFilters(context, table, processableColumns, filterBy);
         filtersCache = null;
+        fillEmptyFilterMetaValues(table);
         globalFilter = processGlobalFilter(context, table, filterBy);
         selection = processSelectionIfNecessary(context, getSelection());
 
@@ -292,6 +293,23 @@ public class LazyPagedDataModel<E> extends LazyDataModel<E> implements PagedData
 
         loadPage(table, offset, limit, requiredCriteria, optionalCriteria);
         updateQueryStringIfNecessary(context);
+    }
+
+    /**
+     * Fills each empty filter value of the column filters of the given table with the processed one of the same field, such as one from the query string, so
+     * that the filter input shows it. A non-empty filter value, such as one the user entered, is never overwritten. A multi-value filter is filled as a
+     * {@link Set}. The global filter is not filled.
+     *
+     * @param table The table whose column filters to fill.
+     */
+    void fillEmptyFilterMetaValues(DataTable table) {
+        for (var filterMeta : table.getFilterByAsMap().values()) {
+            var value = filters.get(filterMeta.getField());
+
+            if (isEmpty(filterMeta.getFilterValue())) {
+                filterMeta.setFilterValue(value);
+            }
+        }
     }
 
     private static String parseQueryParameterPrefix(DataTable table) {
