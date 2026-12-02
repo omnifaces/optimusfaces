@@ -36,7 +36,7 @@ It supports PrimeFaces 15, 16 and 17. PrimeFaces 17 is tested on 17.0.0-M1.
     <dependency>
         <groupId>org.primefaces</groupId>
         <artifactId>primefaces</artifactId>
-        <version>16.0.2</version><!-- Minimum supported version is 15.0.0:jakarta -->
+        <version>16.0.4</version><!-- Minimum supported version is 15.0.0:jakarta -->
     </dependency>
     <dependency>
         <groupId>org.omnifaces</groupId>
